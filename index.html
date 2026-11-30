@@ -709,9 +709,24 @@ function draftFrom(s, edit) {
 const findSlot = (clsId, date, period) => period && db.sessions.find(s => s.classId === clsId && s.dt === slotKey(date, period));
 const slotPrefKey = (clsId, date) => `${clsId}:${new Date(date + "T00:00").getDay()}`;
 // 오늘 열면: 이 반이 같은 요일에 쓰던 교시를 먼저 고르고, 그 교시 기록이 오늘 있으면 이어서 씀
+// 교시별 시간 (우리 학교 시간표)
+const PERIOD_TIMES = [["09:00", "09:50"], ["10:00", "10:50"], ["11:00", "11:50"], ["12:00", "12:50"],
+                      ["13:50", "14:40"], ["14:50", "15:40"], ["16:00", "16:50"]];
+// 지금이 몇 교시인지: 시작 10분 전부터 그 교시, 끝난 뒤 쉬는 시간·점심시간은 방금 끝난 교시
+// (마지막 교시는 끝나고 30분까지), 주말이나 수업 시간 밖이면 null
+function periodNow(d = new Date()) {
+  if (d.getDay() === 0 || d.getDay() === 6) return null;
+  const m = d.getHours() * 60 + d.getMinutes();
+  const min = t => +t.slice(0, 2) * 60 + +t.slice(3);
+  let cur = null;
+  PERIOD_TIMES.forEach(([st], i) => { if (m >= min(st) - 10) cur = i + 1; });
+  if (cur === PERIOD_TIMES.length && m > min(PERIOD_TIMES[cur - 1][1]) + 30) return null;
+  return cur;
+}
 function newDraft(clsId) {
   const date = todayStr();
-  const per = (prefs.slots || {})[slotPrefKey(clsId, date)] || null;
+  // 지금 시각의 교시를 먼저 고르고, 수업 시간 밖이면 이 반을 이 요일에 기록했던 교시
+  const per = periodNow() || (prefs.slots || {})[slotPrefKey(clsId, date)] || null;
   let ex = findSlot(clsId, date, per);
   if (!ex && !per) ex = classSessions(clsId).filter(s => s.dt.slice(0, 10) === date).pop();
   if (ex) return draftFrom(ex);
