@@ -1709,23 +1709,25 @@ const dprefs = prefs.drive; // { connected, folderId, backupId, xlsxId, lastSync
 
 const driveConfigured = () => !!DRIVE.clientId;
 let tok = null;
-try { const t = JSON.parse(sessionStorage.getItem(KEY + ".tok")); if (t && t.exp > Date.now()) tok = t; } catch (e) {}
 let tokenClient = null, waiters = [];
 function finishToken(err, r) {
   const w = waiters; waiters = [];
   if (err) return w.forEach(x => x.rej(err));
   tok = { access_token: r.access_token, exp: Date.now() + (r.expires_in - 60) * 1000 };
-  try { sessionStorage.setItem(KEY + ".tok", JSON.stringify(tok)); } catch (e) {}
+  try { tokStore().setItem(KEY + ".tok", JSON.stringify(tok)); } catch (e) {}
   w.forEach(x => x.res(tok.access_token));
 }
 // 안드로이드 앱(Capacitor)인지
 const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// 받은 열쇠(토큰)는 1시간쯤 유효 — 앱에서는 앱을 껐다 켜도 다시 쓰도록 기기에 보관
+const tokStore = () => isNative() ? localStorage : sessionStorage;
+try { const t = JSON.parse(tokStore().getItem(KEY + ".tok")); if (t && t.exp > Date.now()) tok = t; } catch (e) {}
 let socialLogin = null, socialInit = null;
 // 앱에서는 안드로이드 구글 로그인으로 드라이브 권한을 받음 (웹 로그인 창은 앱 안에서 막혀 있음)
 function loadScriptOnce(src) {
   return new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.onload = res; el.onerror = () => rej(new Error("load " + src)); document.head.appendChild(el); });
 }
-async function nativeToken() {
+async function loadSocial() {
   if (!socialLogin) {
     // 앱 안에 함께 넣은 Capacitor·구글 로그인 연결 코드를 불러옴
     if (!window.capacitorExports) await loadScriptOnce("capacitor-core.js");
@@ -1733,18 +1735,46 @@ async function nativeToken() {
     socialLogin = window.capacitorCapacitorUpdater.SocialLogin;
   }
   if (!socialInit) socialInit = socialLogin.initialize({ google: { webClientId: DRIVE.clientId, mode: "online" } });
+  await socialInit;
+}
+// 토큰이 드라이브 권한을 가졌는지 확인하고 남은 시간을 알아냄
+async function checkTok(t) {
+  let left = 3300;
   try {
-    await socialInit;
-    const r = await socialLogin.login({ provider: "google", options: { scopes: [SCOPE] } });
+    const info = await (await fetch("https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=" + encodeURIComponent(t))).json();
+    if (info.error_description || info.error) throw new Error("bad_token");
+    if (info.scope && !info.scope.includes("drive.file")) throw new Error("no_drive_scope: " + info.scope);
+    if (info.expires_in) left = +info.expires_in;
+  } catch (err) { if (/no_drive_scope|bad_token/.test(err.message)) throw err; }
+  return left;
+}
+// 계정 고르는 창 없이 조용히 새 토큰 받기 (한 번 로그인한 계정으로 자동)
+async function silentNativeToken() {
+  await socialLogin.refresh({ provider: "google", options: { scopes: [SCOPE] } });
+  const r = await socialLogin.getAuthorizationCode({ provider: "google" });
+  const t = r && r.accessToken;
+  if (!t) throw new Error("no_token");
+  const left = await checkTok(t);
+  if (left < 120) throw new Error("expiring");
+  finishToken(null, { access_token: t, expires_in: left });
+  return t;
+}
+async function nativeToken(interactive) {
+  await loadSocial();
+  if (dprefs.connected) { try { return await silentNativeToken(); } catch (e) {} }
+  if (!interactive) throw new Error("needs_click");
+  try {
+    // 처음 연결할 때만 계정을 고르고, 그다음부터는 그 계정이 자동으로 골라지게
+    const opts = dprefs.connected ? { scopes: [SCOPE], style: "bottom", filterByAuthorizedAccounts: true, autoSelectEnabled: true } : { scopes: [SCOPE] };
+    let r;
+    try { r = await socialLogin.login({ provider: "google", options: opts }); }
+    catch (e) { if (opts.style && !/cancel|취소/i.test(String(e && (e.message || e)))) r = await socialLogin.login({ provider: "google", options: { scopes: [SCOPE] } }); else throw e; }
     const res = (r && r.result) || {};
     const t = res.accessToken && res.accessToken.token;
     if (!t) throw new Error("access_denied");
-    try {
-      const info = await (await fetch("https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=" + encodeURIComponent(t))).json();
-      if (info.scope && !info.scope.includes("drive.file")) throw new Error("no_drive_scope: " + info.scope);
-    } catch (err) { if (/no_drive_scope/.test(err.message)) throw err; }
+    const left = await checkTok(t);
     if (res.profile && res.profile.email) { dprefs.email = res.profile.email; savePrefs(); }
-    finishToken(null, { access_token: t, expires_in: 3300 });
+    finishToken(null, { access_token: t, expires_in: Math.min(left, 3300) });
     return t;
   } catch (e) {
     const m = String((e && (e.message || e.code)) || e);
@@ -1753,8 +1783,8 @@ async function nativeToken() {
 }
 function getToken(interactive) {
   if (tok && tok.exp > Date.now()) return Promise.resolve(tok.access_token);
+  if (isNative()) return nativeToken(interactive);
   if (!interactive) return Promise.reject(new Error("needs_click"));
-  if (isNative()) return nativeToken();
   if (!(window.google && google.accounts && google.accounts.oauth2)) return Promise.reject(new Error("gis_not_loaded"));
   if (!tokenClient) tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: DRIVE.clientId, scope: SCOPE,
@@ -1769,7 +1799,7 @@ function getToken(interactive) {
 async function gfetch(url, opts, interactive) {
   const t = await getToken(interactive);
   const r = await fetch(url, Object.assign({}, opts, { headers: Object.assign({}, (opts || {}).headers, { Authorization: "Bearer " + t }) }));
-  if (r.status === 401) { tok = null; try { sessionStorage.removeItem(KEY + ".tok"); } catch (e) {} throw new Error("expired"); }
+  if (r.status === 401) { tok = null; try { tokStore().removeItem(KEY + ".tok"); } catch (e) {} throw new Error("expired"); }
   if (!r.ok) {
     let why = ""; try { const j = await r.json(); why = (j.error && (j.error.message || j.error.status)) || ""; } catch (_) {}
     throw new Error("http_" + r.status + (why ? " " + why : ""));
@@ -1925,7 +1955,7 @@ async function connectDrive() {
 }
 function disconnectDrive() {
   try { if (isNative()) { if (socialLogin) socialLogin.logout({ provider: "google" }).catch(() => {}); } else if (tok && window.google) google.accounts.oauth2.revoke(tok.access_token, () => {}); } catch (e) {}
-  tok = null; try { sessionStorage.removeItem(KEY + ".tok"); } catch (e) {}
+  tok = null; try { tokStore().removeItem(KEY + ".tok"); } catch (e) {}
   Object.keys(dprefs).forEach(k => delete dprefs[k]); savePrefs();
   render(); toast("구글 드라이브 연결을 끊었어요. 드라이브에 있는 파일은 그대로 있어요.");
 }
