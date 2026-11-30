@@ -498,7 +498,22 @@ function ask({ title, body = "", actions }) {
 
 /* ---------- 화면 상태 ---------- */
 const app = document.getElementById("app");
-let S = { view: "home", classId: null, draft: null, dirty: false };
+let S = { view: "home", classId: null, draft: null, dirty: false, stack: [] };
+// 화면 이동: 지나온 화면을 쌓아 두고, 뒤로 가기 하면 바로 앞 화면으로
+// 이미 지나온 화면으로 다시 가면 그 뒤에 쌓인 것은 버림 (같은 화면을 오가며 끝없이 쌓이지 않게)
+function nav(view) {
+  const i = S.stack.indexOf(view);
+  if (i >= 0) S.stack.length = i; else if (S.view !== view) S.stack.push(S.view);
+  S.view = view; render();
+}
+function popView() {
+  const prev = S.stack.pop() || "home";
+  // 과거조회에서 돌아올 때는 새 출석 체크로, 명단수정에서 돌아올 때는 체크하던 내용 그대로
+  if (prev === "class" && (S.view === "records" || S.view === "session" || !S.draft)) { S.draft = newDraft(S.classId); S.dirty = false; S.filter = "all"; }
+  if (prev === "home") { S.draft = null; S.stack = []; }
+  S.view = prev; render();
+}
+function goHome() { S.stack = []; S.view = "home"; S.draft = null; }
 
 function render() {
   if (S.view === "home") renderHome();
@@ -707,8 +722,7 @@ function openClass(id, sessionId) {
   S.draft = s ? draftFrom(s, true) : newDraft(id);
   S.classId = id; S.view = "class"; S.dirty = false; S.filter = "all";
   const c = getClass(id); if (c && prefs.term !== c.term) { prefs.term = c.term; savePrefs(); }
-  history.pushState({ v: "class" }, "");
-  render();
+  S.stack = []; S.view = "home"; nav("class");
 }
 
 function prevMemo(cls) {
@@ -943,7 +957,7 @@ function saveSessionCore(quiet) {
 }
 
 function leaveClass(after) {
-  const go = () => { S.view = "home"; S.draft = null; after ? after() : render(); };
+  const go = () => { if (after) { goHome(); after(); } else popView(); };
   const d = S.draft;
   if (S.view === "class" && d && (!d.id || S.dirty)) {
     ask({
@@ -952,7 +966,7 @@ function leaveClass(after) {
       actions: [
         { label: "저장하고 나가기", cls: "primary", fn: () => { if (saveSession()) go(); } },
         { label: "저장하지 않고 나가기", cls: "danger", fn: go },
-        { label: "계속 체크하기", fn: () => history.pushState({ v: "class" }, "") }
+        { label: "계속 체크하기" }
       ]
     });
   } else go();
@@ -980,9 +994,7 @@ function setOff(s, reason, cls) {
 const nextNo = cls => cls.students.filter(s => !s.leftAt).reduce((m, s) => Math.max(m, s.no || 0), 0) + 1;
 
 function openRoster() {
-  S.rosterFrom = S.view; S.view = "roster";
-  history.pushState({ v: "roster" }, "");
-  render();
+  nav("roster");
 }
 function rowHTML(s) {
   const r = offNow(s);
@@ -1172,9 +1184,8 @@ const nameOfIn = (cls, id) => (cls.students.find(s => s.id === id) || {}).name |
 
 /* ---------- 지난 출석부 조회 ---------- */
 function openSession(id) {
-  S.sessionId = id; S.view = "session"; S.filter = "all";
-  history.pushState({ v: "session" }, "");
-  render();
+  S.sessionId = id; S.filter = "all";
+  nav("session");
 }
 function renderSession() {
   const cls = getClass(S.classId);
@@ -1518,7 +1529,7 @@ function showImportPreview(groups) {
         applyImport(name, g.students); made++;
       });
       if (!made) return close();
-      persist(); close(); S.view = "home"; render();
+      persist(); close(); goHome(); render();
       toast(`${made}개 반 명단을 저장했어요`);
     };
   });
@@ -1925,7 +1936,7 @@ async function restoreDrive() {
         S.term = startTerm();
         restoring = true; persist(); restoring = false;
         dprefs.pending = false; dprefs.lastSync = backup.savedAt; savePrefs();
-        S.view = "home"; render(); toast("백업을 불러왔어요");
+        goHome(); render(); toast("백업을 불러왔어요");
       } },
       { label: "취소" }
     ]
@@ -2109,12 +2120,12 @@ app.addEventListener("click", e => {
   if (t.dataset.tally) { const k = t.dataset.tally; S.filter = S.filter === k || k === "all" ? "all" : k; return drawGrid(); }
   if (t.dataset.delclass) return deleteClass(getClass(t.dataset.delclass));
   if (t.dataset.rename) return renameClass(getClass(t.dataset.rename));
-  if (t.dataset.edit) { S.view = "class"; const s = db.sessions.find(x => x.id === t.dataset.edit);
-    S.draft = draftFrom(s, true); S.dirty = false; S.filter = "all"; return render(); }
+  if (t.dataset.edit) { const s = db.sessions.find(x => x.id === t.dataset.edit);
+    S.draft = draftFrom(s, true); S.dirty = false; S.filter = "all"; return nav("class"); }
   if (t.dataset.del) {
     const s = db.sessions.find(x => x.id === t.dataset.del);
     return ask({ title: `${prettyDT(s.dt)} 기록을 지울까요?`, body: "지운 기록은 되돌릴 수 없어요.",
-      actions: [{ label: "지우기", cls: "solid-danger", fn: () => { db.sessions = db.sessions.filter(x => x.id !== s.id); persist(); if (S.view === "session") { history.back(); } else render(); toast("기록을 지웠어요"); } }, { label: "취소" }] });
+      actions: [{ label: "지우기", cls: "solid-danger", fn: () => { db.sessions = db.sessions.filter(x => x.id !== s.id); persist(); if (S.view === "session") { goBack(); } else render(); toast("기록을 지웠어요"); } }, { label: "취소" }] });
   }
   const cls = getClass(S.classId);
   switch (t.dataset.act) {
@@ -2125,7 +2136,7 @@ app.addEventListener("click", e => {
     case "edit-home": S.editHome = !S.editHome; render(); break;
     case "export-one": exportSheet([cls], `${cls.name} 내보내기`); break;
     case "save": saveSession(); break;
-    case "session-back": history.back(); break;
+    case "session-back": goBack(); break;
     case "ses-prev": case "ses-next": {
       const list = classSessions(S.classId), i = list.findIndex(x => x.id === S.sessionId);
       const to = list[i + (t.dataset.act === "ses-prev" ? -1 : 1)];
@@ -2133,37 +2144,51 @@ app.addEventListener("click", e => {
       break;
     }
     case "roster": openRoster(); break;
-    case "roster-back": history.back(); break;
+    case "roster-back": goBack(); break;
     case "add-student": addStudent(); break;
     case "settings": openSettings(); break;
     case "sync-now": syncDrive(true).then(ok => toast(ok ? "드라이브에 백업했어요" : "백업하지 못했어요. 인터넷 연결을 확인해 주세요")); break;
-    case "back": history.back(); break;
+    case "back": goBack(); break;
     case "records":
       if (S.dirty || !S.draft.id) {
         ask({ title: "출석을 먼저 저장할까요?", body: "과거조회 화면으로 가면 지금 체크한 내용이 사라져요.",
-          actions: [{ label: "저장하고 과거조회", cls: "primary", fn: () => { if (saveSession()) { S.view = "records"; render(); } } },
-                    { label: "저장하지 않고 과거조회", cls: "danger", fn: () => { S.view = "records"; render(); } },
+          actions: [{ label: "저장하고 과거조회", cls: "primary", fn: () => { if (saveSession()) { nav("records"); } } },
+                    { label: "저장하지 않고 과거조회", cls: "danger", fn: () => { nav("records"); } },
                     { label: "계속 체크하기" }] });
-      } else { S.view = "records"; render(); }
+      } else { nav("records"); }
       break;
     case "to-class": case "new-session":
-      S.draft = newDraft(S.classId); S.dirty = false; S.filter = "all"; S.view = "class"; render(); break;
+      S.draft = newDraft(S.classId); S.dirty = false; S.filter = "all"; nav("class"); break;
     case "del-class":
-      deleteClass(cls, () => { S.view = "home"; S.classId = null; history.back(); render(); });
+      deleteClass(cls, () => { goHome(); S.classId = null; render(); });
       break;
   }
 });
 
 
 
-// 휴대폰 뒤로 가기
-window.addEventListener("popstate", () => {
-  if (S.view === "roster") { S.view = S.rosterFrom || "class"; return render(); }
-  if (S.view === "home") return;
-  if (S.view === "session") { S.view = "records"; return render(); }
-  if (S.view === "records") { S.view = "home"; S.draft = null; return render(); }
-  leaveClass();
-});
+// 휴대폰 뒤로 가기(왼쪽·오른쪽 끝에서 밀기 포함): 바로 앞 화면으로, 첫 화면에서는 아무 일도 없음
+function goBack() {
+  const scrims = document.querySelectorAll(".scrim");
+  if (scrims.length) { scrims[scrims.length - 1].remove(); return; }   // 열린 창이 있으면 그것만 닫기
+  if (S.view === "home") { if (S.editHome) { S.editHome = false; render(); } return; }
+  if (S.view === "class") return leaveClass();
+  popView();
+}
+// 웹: 브라우저 기록에 '덫' 하나를 늘 깔아 두고, 뒤로 가기가 오면 다시 깔고 우리가 직접 처리
+history.replaceState({ base: 1 }, "");
+history.pushState({ trap: 1 }, "");
+window.addEventListener("popstate", () => { history.pushState({ trap: 1 }, ""); goBack(); });
+// 앱: 안드로이드 뒤로 가기를 직접 받아서 처리 (그냥 두면 앱이 닫혀 휴대폰 홈 화면으로 나감)
+if (isNative()) {
+  (async () => {
+    try {
+      if (!window.capacitorExports) await loadScriptOnce("capacitor-core.js");
+      if (!window.capacitorApp) await loadScriptOnce("capacitor-app.js");
+      window.capacitorApp.App.addListener("backButton", () => goBack());
+    } catch (e) {}
+  })();
+}
 window.addEventListener("beforeunload", e => {
   if (S.view === "class" && S.dirty) { e.preventDefault(); e.returnValue = ""; }
 });

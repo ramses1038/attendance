@@ -9,4 +9,5 @@ for (const f of ["index.html", "xlsx.full.min.js", "manifest.webmanifest", "icon
 // 앱에서만 쓰는 연결 코드 (Capacitor 본체, 구글 로그인 플러그인)
 fs.copyFileSync(path.join(root, "node_modules/@capacitor/core/dist/capacitor.js"), path.join(out, "capacitor-core.js"));
 fs.copyFileSync(path.join(root, "node_modules/@capgo/capacitor-social-login/dist/plugin.js"), path.join(out, "social-login.js"));
+fs.copyFileSync(path.join(root, "node_modules/@capacitor/app/dist/plugin.js"), path.join(out, "capacitor-app.js"));
 console.log("www 준비 완료");
