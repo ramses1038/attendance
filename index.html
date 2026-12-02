@@ -354,6 +354,16 @@ main.wrap:has(~ .dock) { padding-bottom: calc(92px + env(safe-area-inset-bottom,
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; white-space: nowrap; }
 .list-head { flex-wrap: wrap; row-gap: 8px; }
+/* 첫 화면 위쪽 줄(학기·보기 방식·편집)은 자주 만지지 않으니 얇게 한 줄로 */
+.list-head { flex-wrap: nowrap; }
+.list-head .term-chip { min-height: 32px; padding: 0 8px 0 12px; font-size: 14px; min-width: 0; flex-shrink: 1; overflow: hidden; }
+.list-head .term-chip .tl { overflow: hidden; text-overflow: ellipsis; }
+.list-head .view-seg, .list-head .btn.small { flex-shrink: 0; }
+.list-head .term-chip svg { width: 16px; height: 16px; }
+.list-head .btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; }
+.list-head .view-seg { padding: 2px; }
+.list-head .view-seg button { width: 34px; height: 28px; }
+.list-head .view-seg button svg { width: 17px; height: 17px; }
 .editing-card { cursor: default; transition: transform .15s ease; }
 .editing-card .cgrip { grid-row: 1 / span 2; grid-column: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 10px; cursor: grab; }
 .editing-card .cgrip svg { width: 24px; height: 24px; }
@@ -885,7 +895,7 @@ function bindClassDrag(list) {
   list.addEventListener("pointerup", end);
   list.addEventListener("pointercancel", end);
 }
-const termChip = () => `<button class="term-chip" data-act="term">${termLabel(S.term)}${ICON.down}</button>`;
+const termChip = () => `<button class="term-chip" data-act="term"><span class="tl">${termLabel(S.term)}</span>${ICON.down}</button>`;
 function setTerm(t) {
   S.term = t; S.editHome = false; S.ttEdit = false; prefs.term = t; savePrefs(); render();
 }
