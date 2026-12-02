@@ -114,7 +114,9 @@ button { cursor: pointer; }
 .icon-btn:active { background: var(--accent-soft); }
 .icon-btn svg { width: 22px; height: 22px; }
 
-main.wrap { padding-block: 16px 140px; display: flex; flex-direction: column; gap: 16px; }
+main.wrap { padding-block: 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+/* 아래 고정 막대가 있는 화면만 그 높이만큼 비워 둠 */
+main.wrap:has(~ .dock) { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 
 /* 버튼 */
 .btn {
@@ -347,10 +349,11 @@ main.wrap { padding-block: 16px 140px; display: flex; flex-direction: column; ga
 .ed-row.bad input[data-k=name]::placeholder { color: var(--absent-ink); }
 .ed-x { border: 0; background: transparent; color: var(--muted); min-height: 42px; font-size: 16px; }
 .ed-warn { background: var(--absent-bg); color: var(--absent-ink); border-radius: 10px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
-.term-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 40px; padding: 0 12px 0 14px; font-weight: 600; font-size: 15px; }
+.term-chip { white-space: nowrap; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 40px; padding: 0 12px 0 14px; font-weight: 600; font-size: 15px; }
 .term-chip svg { width: 18px; height: 18px; color: var(--muted); }
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; white-space: nowrap; }
+.list-head { flex-wrap: wrap; row-gap: 8px; }
 .editing-card { cursor: default; transition: transform .15s ease; }
 .editing-card .cgrip { grid-row: 1 / span 2; grid-column: 2; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 10px; cursor: grab; }
 .editing-card .cgrip svg { width: 24px; height: 24px; }
@@ -635,8 +638,7 @@ function renderHome() {
         ${lastMemo ? `<span class="memo">${esc(lastMemo.memo.split("\n")[0])}</span>` : ""}
       </button>`;
     }).join("")}</div>
-    ${ed ? "" : `<p class="help">반을 <b>꾹 누르면</b> 반 편집(순서 바꾸기·이름 바꾸기·지우기)이 열려요.</p>`}
-    <div class="sync-line" id="sync-line"></div>`;
+    ${ed ? "" : `<p class="help">반을 <b>꾹 누르면</b> 반 편집(순서 바꾸기·이름 바꾸기·지우기)이 열려요.</p>`}`;
   }
   app.innerHTML = `
     <header class="bar"><div class="wrap"><h1>출석부 냠냠</h1><span class="sub">${today}</span><button class="icon-btn gear-btn" data-act="settings" aria-label="설정"><span class="ic">${ICON.gear}<i class="st-dot" id="st-dot"></i></span></button></div></header>
@@ -720,7 +722,7 @@ function ttBody(classes) {
   }
   h += `</table>`;
   const head = `<div class="list-head">${termChip()}${ed ? "" : viewSeg()}
-    <button class="btn small ${ed ? "primary" : ""}" data-act="tt-edit">${ed ? "편집 끝" : "시간표 편집"}</button></div>`;
+    <button class="btn small ${ed ? "primary" : ""}" data-act="tt-edit" aria-label="시간표 편집">${ed ? "편집 끝" : "편집"}</button></div>`;
   if (ed) {
     const prev = !emptyTT ? null : Object.keys(db.tt).filter(t => t !== S.term && Object.keys(db.tt[t]).length).sort(termCmp)[0];
     return head + `<p class="help">아래에서 반을 고르고, 그 반이 드는 칸을 <b>차례로 눌러</b> 도장을 찍듯 채워요. 같은 칸을 다시 누르면 지워져요.</p>
@@ -732,8 +734,7 @@ function ttBody(classes) {
       </div>`;
   }
   return head + (emptyTT ? `<div class="empty"><h2>시간표가 비어 있어요</h2><p><b>시간표 편집</b>을 눌러 반을 고르고 칸을 눌러 채워 주세요. 한 번 넣어 두면 칸을 눌러 바로 출석부를 열 수 있어요.</p><button class="btn primary" data-act="tt-edit">시간표 편집</button></div>` : h)
-    + (emptyTT ? "" : `<p class="help">칸을 누르면 그 요일·교시로 출석부가 열려요. 보강·교체처럼 시간표와 다른 수업은 칸을 <b>꾹 눌러</b> 임시 수업으로 기록해요.</p>`)
-    + `<div class="sync-line" id="sync-line"></div>`;
+    + (emptyTT ? "" : `<p class="help">칸을 누르면 그 요일·교시로 출석부가 열려요. 보강·교체처럼 시간표와 다른 수업은 칸을 <b>꾹 눌러</b> 임시 수업으로 기록해요.</p>`);
 }
 // 시간표 칸 꾹 누르기 → 임시 수업
 function bindCellHold(tbl) {
