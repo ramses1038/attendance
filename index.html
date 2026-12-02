@@ -1507,6 +1507,8 @@ const NO_H = /^(번호|번|출석번호|no\.?)$/i;
 const CLS_H = /^(반|학급|분반|학반|반명|수업반|선택반|반이름)$/;
 const GRADE_H = /^(학년)$/;
 const ID_H = /^학번$/;
+// 학생 표 오른쪽의 시간표 표시 칸: '수업명'(1줄) · '반'(2줄)
+const SUBJ_H = /^(수업명|과목|과목명)$/;
 const FORMAT_HTML = `<table class="fmt"><tr><th>학년</th><th>반</th><th>번호</th><th>이름</th></tr><tr><td>3</td><td>1</td><td>5</td><td>홍길동</td></tr><tr><td>3</td><td>4</td><td>12</td><td>이순신</td></tr><tr><td>3</td><td>7</td><td>3</td><td>안창호</td></tr></table>
   <p class="help">첫 줄에 <b>학년, 반, 번호, 이름</b> 제목을 넣은 표가 가장 정확해요. 학년·반·번호는 없으면 빼도 되지만 <b>이름은 꼭 있어야</b> 해요. </p>
   <div class="note">
@@ -1532,6 +1534,13 @@ function parseRows(rows) {
   }
   const out = [];
   if (h >= 0) {
+    // 이름 칸 오른쪽에 '수업명'·'반' 제목이 있으면 그 아래 첫 값을 시간표 표시로 씀
+    const hr = (rows[h] || []).map(norm);
+    const sc = hr.findIndex((c, j) => j > C.name && SUBJ_H.test(c));
+    const bc = hr.findIndex((c, j) => j > C.name && /^반$/.test(c));
+    const first = col => { if (col < 0) return ""; for (let i = h + 1; i < rows.length; i++) { const v = cellText((rows[i] || [])[col]); if (v) return v; } return ""; };
+    out.meta = { subj: first(sc), short: first(bc) };
+    if (sc >= 0 && C.cls === bc) C.cls = -1;   // 학생 '반' 칸이 따로 없으면 오른쪽 '반'(시간표 표시)을 학생 반으로 읽지 않게
     for (let i = h + 1; i < rows.length; i++) {
       const r = rows[i] || [];
       const name = cellText(r[C.name]);
@@ -1599,7 +1608,8 @@ function parseWorkbook(wb, fileName) {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "", raw: false });
     const plain = /^(sheet|시트)\s*\d*$/i.test(sn.trim());
     const def = (multi || !plain) ? sn.trim() : base;
-    parseRows(rows).forEach(r => all.push(Object.assign(r, { def, sheet: multi ? sn : "" })));
+    const pr = parseRows(rows), meta = pr.meta || {};
+    pr.forEach(r => all.push(Object.assign(r, { def, sheet: multi ? sn : "", subj: meta.subj || "", short: meta.short || "" })));
   }
   return all;
 }
@@ -1643,16 +1653,18 @@ function handleBuffer(buf, fileName) {
 // 시트마다 기본 반 이름이 다를 수 있어서 시트별로 묶은 뒤 합침
 // 시트 하나 = 반 하나 (반 이름 = 시트 이름). 여러 반 학생이 섞여 있어도 나누지 않음
 function groupByDef(rows) {
-  const out = new Map();
+  const out = new Map(), meta = new Map();
   rows.forEach((r, i) => {
     const k = r.def || "새 반";
     if (!out.has(k)) out.set(k, []);
+    if (!meta.has(k)) meta.set(k, { subj: r.subj || "", short: r.short || "" });
     out.get(k).push({ no: r.no, name: r.name.trim(), ord: i, hg: r.grade ?? null, hc: r.cls ? String(r.cls).replace(/반$/, "") : "" });
   });
-  return [...out].map(([name, students]) => {
+  return [...out].map(([k, students]) => {
+    let name = k;
     // 직접 입력처럼 이름이 정해지지 않았고 모두 같은 반이면 그 반 이름을 추천
     if (name === "새 반") { const ks = [...new Set(students.map(s => className({ grade: s.hg, cls: s.hc }, "")))]; if (ks.length === 1 && ks[0]) name = ks[0]; }
-    return { name, students: students.sort(byNo) };
+    return Object.assign({ name, students: students.sort(byNo) }, meta.get(k) || {});
   });
 }
 
@@ -1779,6 +1791,7 @@ function showImportPreview(groups) {
         <input type="checkbox" id="imp-on-${i}" checked aria-label="${esc(g.name)} 포함">
         <input type="text" id="imp-name-${i}" value="${esc(g.name)}" aria-label="반 이름">
       </div>
+      ${g.subj || g.short ? `<div class="names">시간표 표시: <b>${esc(g.subj || "")}</b>${g.short ? " / " + esc(g.short) : ""}</div>` : ""}
       <div class="names">${g.students.length}명${new Set(g.students.map(homeOf)).size > 1 ? ` · 여러 반 학생 (${[...new Set(g.students.map(homeOf))].filter(Boolean).slice(0, 5).join(", ")}${new Set(g.students.map(homeOf)).size > 5 ? " …" : ""})` : ""} · ${g.students.slice(0, 4).map(s => `${s.no ?? ""} ${esc(s.name)}`.trim()).join(", ")}${g.students.length > 4 ? " …" : ""}</div>
       <div class="warn" id="imp-warn-${i}" hidden>같은 이름의 반이 있어요. 명단을 새로 맞추고, 지난 출결 기록은 그대로 둡니다.</div>
     </div>`).join("")}
@@ -1794,7 +1807,7 @@ function showImportPreview(groups) {
       groups.forEach((g, i) => {
         if (!el.querySelector(`#imp-on-${i}`).checked) return;
         const name = el.querySelector(`#imp-name-${i}`).value.trim() || g.name;
-        applyImport(name, g.students); made++;
+        applyImport(name, g.students, g); made++;
       });
       if (!made) return close();
       persist(); close(); goHome(); render();
@@ -1803,14 +1816,18 @@ function showImportPreview(groups) {
   });
 }
 
-function applyImport(name, list) {
+function applyImport(name, list, meta) {
   const cls = termClasses().find(c => c.name === name);
+  // 명렬표에 수업명·반이 적혀 있으면 그 값으로, 비어 있으면 앱에 있던 값을 그대로
+  const setMeta = c => { if (meta && meta.subj) c.subj = meta.subj; if (meta && meta.short) c.short = meta.short; };
   if (!cls) {
     const ord = termClasses().reduce((m, c) => Math.max(m, c.order ?? -1), -1) + 1;
-    db.classes.push({ id: uid(), name, term: S.term, order: ord, createdAt: nowDT(),
-      students: list.map((s, i) => ({ id: uid(), no: s.no, ord: i, hg: s.hg, hc: s.hc, name: s.name, addedAt: null, leftAt: null, off: [] })) });
+    const nc = { id: uid(), name, term: S.term, order: ord, createdAt: nowDT(),
+      students: list.map((s, i) => ({ id: uid(), no: s.no, ord: i, hg: s.hg, hc: s.hc, name: s.name, addedAt: null, leftAt: null, off: [] })) };
+    setMeta(nc); db.classes.push(nc);
     return;
   }
+  setMeta(cls);
   // 같은 반이면 이름으로 맞춰 기존 기록을 유지
   const now = nowDT(), used = new Set();
   const next = list.map((s, i) => {
@@ -2269,14 +2286,23 @@ function templateBlob() {
     ["4. 학년·반·번호는 비워도 되지만 이름은 꼭 적어 주세요."],
     ["5. 여러 반 학생이 섞인 수업(고교학점제)도 한 시트에 적으면 한 반이 돼요. 학년·반 칸에는 학생의 소속 반을 적어 주세요."],
     ["6. 이 '사용법' 시트와 이름이 '예시'로 시작하는 시트는 불러오지 않아요. 예시 시트를 복사해서 이름을 바꿔 쓰면 편해요."],
-    ["7. 다 적었으면 출석부 앱 → 명단 올리기 → '내 양식에서 불러오기'를 눌러 주세요."]
+    ["7. 학생 표 오른쪽의 '수업명'·'반' 칸은 시간표에 보일 글자예요. 제목 아래 칸에 한 번만 적어 주세요. (수업명은 시간표 칸 첫째 줄, 반은 둘째 줄)"],
+    ["   칸이 좁아서 6글자 정도까지만 보여요. 짧게 적어 주세요. (예: 수업명 '생1', 반 '2-1' 또는 '과학실')"],
+    ["   비워 두면 수업명은 반 이름, 반은 반 이름을 줄인 글자(예: 2학년 1반 → 2-1)로 보여요. 명렬표를 다시 올리면 적혀 있는 칸만 새 값으로 바뀌어요."],
+    ["8. 다 적었으면 출석부 앱 → 명단 올리기 → '내 양식에서 불러오기'를 눌러 주세요."]
   ]);
   guide["!cols"] = [{ wch: 90 }];
   XLSX.utils.book_append_sheet(wb, guide, "사용법");
-  const sh = rows => { const w = XLSX.utils.aoa_to_sheet([H, ...rows]); w["!cols"] = [{ wch: 6 }, { wch: 8 }, { wch: 6 }, { wch: 14 }]; return w; };
-  XLSX.utils.book_append_sheet(wb, sh([[2, 1, 1, "홍길동"], [2, 1, 2, "이순신"], [2, 1, 3, "안창호"]]), "예시) 2학년 1반");
-  XLSX.utils.book_append_sheet(wb, sh([[3, 1, 5, "홍길동"], [3, 4, 12, "이순신"], [3, 7, 3, "안창호"]]), "예시) 생명과학2 B반");
-  XLSX.utils.book_append_sheet(wb, sh([]), "새 반 (시트 이름을 반 이름으로)");
+  // 학생 표(A~D) 오른쪽 한 칸 띄우고 F: 수업명, G: 반 — 제목 아래 칸에 한 번만
+  const sh = (rows, subj, short) => {
+    const aoa = [[...H, "", "수업명", "반"], ...rows.map(r => [...r])];
+    if (!aoa[1]) aoa[1] = ["", "", "", ""];
+    aoa[1][4] = ""; aoa[1][5] = subj; aoa[1][6] = short;
+    const w = XLSX.utils.aoa_to_sheet(aoa); w["!cols"] = [{ wch: 6 }, { wch: 8 }, { wch: 6 }, { wch: 14 }, { wch: 3 }, { wch: 12 }, { wch: 10 }]; return w;
+  };
+  XLSX.utils.book_append_sheet(wb, sh([[2, 1, 1, "홍길동"], [2, 1, 2, "이순신"], [2, 1, 3, "안창호"]], "생1", "2-1"), "예시) 2학년 1반");
+  XLSX.utils.book_append_sheet(wb, sh([[3, 1, 5, "홍길동"], [3, 4, 12, "이순신"], [3, 7, 3, "안창호"]], "생2 B", "과학실"), "예시) 생명과학2 B반");
+  XLSX.utils.book_append_sheet(wb, sh([], "", ""), "새 반 (시트 이름을 반 이름으로)");
   return new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: XLSX_MIME });
 }
 const sheetUrl = id => `https://docs.google.com/spreadsheets/d/${id}/edit`;
