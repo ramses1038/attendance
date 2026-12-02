@@ -363,6 +363,73 @@ main.wrap { padding-block: 16px 140px; display: flex; flex-direction: column; ga
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); border-radius: 12px; padding: 4px; }
 .seg button { border: 0; background: transparent; border-radius: 9px; min-height: 48px; font-weight: 600; font-size: 16px; color: var(--muted); }
 .seg button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+/* 오른쪽 위 톱니바퀴 + 백업 상태 점 */
+.gear-btn .ic { position: relative; display: flex; }
+.gear-btn svg { width: 26px; height: 26px; }
+.gear-btn .st-dot { width: 11px; height: 11px; right: -3px; top: -3px; }
+.st-text.busy { color: var(--accent); }
+/* 목록형 ↔ 시간표형 작은 아이콘 */
+.view-seg { display: flex; background: var(--line); border-radius: 10px; padding: 3px; gap: 2px; margin-left: auto; }
+.view-seg button { border: 0; background: transparent; width: 38px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); padding: 0; }
+.view-seg button svg { width: 19px; height: 19px; }
+.view-seg button.on { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.list-head .view-seg + .btn { margin-left: 0; }
+/* 시간표 */
+.tt { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; margin: -4px 0; }
+.tt th { font-size: 14px; font-weight: 600; color: var(--muted); padding: 2px 0 4px; }
+.tt th.pc { width: 40px; }
+.tt th.today span { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 1px 9px; }
+.tt td.pc { text-align: center; font-weight: 700; font-size: 15px; color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tt td.pc small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+.tt td { padding: 0; }
+.cell { width: 100%; height: 58px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font: 17px/1.1 var(--display); padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.cell.empty { background: transparent; border-style: dashed; }
+.cell.tcol { background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+.cell.empty.tcol { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
+.cell.now { outline: 3px solid var(--accent); outline-offset: -2px; }
+.cell.temp { border: 2px dashed currentColor; background: var(--surface); }
+.cell.hold { transform: scale(.94); transition: transform .3s; }
+.cell.edc { border-style: dashed; }
+.cell.edc.empty::after { content: "+"; color: var(--line); font-size: 20px; }
+.tt.rows-many .cell { height: 50px; }
+.stamps { display: flex; flex-wrap: wrap; gap: 6px; }
+.stamp { border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; min-height: 44px; padding: 4px 12px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.15; }
+.stamp b { font: 17px/1.1 var(--display); font-weight: 400; }
+.stamp small { font-size: 11px; color: var(--muted); }
+.stamp.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
+.stamp.eraser { color: var(--muted); align-items: center; }
+.ed-tip { position: sticky; bottom: 0; background: var(--bg); padding: 8px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.opt-list { display: flex; flex-direction: column; gap: 6px; }
+.opt { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; min-height: 50px; padding: 0 12px; text-align: left; font-weight: 600; font-size: 16px; }
+.opt i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex: none; }
+.opt.on { border-color: var(--accent); background: var(--accent-soft); }
+.opt.on i { border: 6px solid var(--accent); }
+.opt em { margin-left: auto; font-style: normal; font: 16px var(--display); }
+.sub-date { font-weight: 600; color: var(--accent); }
+.set-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+.set-card > .label { margin-bottom: -2px; }
+.seg.n4 { grid-template-columns: repeat(4, 1fr); }
+.seg.n4 button, .seg.sm button { min-height: 42px; font-size: 15px; }
+.seg button svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; }
+.bk-state { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.bk-state .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); flex: none; }
+.bk-state.ok { color: #2E6E45; } .bk-state.ok .dot { background: #3E8E5A; }
+.bk-state.wait { color: #9A6A10; } .bk-state.wait .dot { background: #D89A2B; }
+.bk-state.busy { color: var(--accent); } .bk-state.busy .dot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+:root[data-theme="dark"] .bk-state.ok, :root[data-theme="dark"] .st-text.ok { color: #7CC596; }
+:root[data-theme="dark"] .bk-state.wait, :root[data-theme="dark"] .st-text.wait { color: #E9B65A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bk-state.ok { color: #7CC596; } :root:not([data-theme="light"]) .bk-state.wait { color: #E9B65A; } }
+.time-row { display: grid; grid-template-columns: 52px 1fr 14px 1fr; gap: 6px; align-items: center; }
+.time-row b { font-weight: 700; }
+.time-row input { min-width: 0; min-height: 44px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 0 8px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.time-row.off { opacity: .45; }
+.subj-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.subj-row .top { display: flex; align-items: center; gap: 8px; }
+.subj-row .top span { flex: none; font-weight: 600; font-size: 14px; color: var(--muted); max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subj-row input { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 0 10px; font: 18px var(--display); }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; padding: 0; display: grid; place-items: center; font: 15px var(--display); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.swatches button.on { border-color: currentColor; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -380,9 +447,9 @@ let db = load();
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && Array.isArray(d.classes)) return { classes: d.classes, sessions: d.sessions || [] };
+    if (d && Array.isArray(d.classes)) return { classes: d.classes, sessions: d.sessions || [], tt: d.tt || {}, cfg: d.cfg || {} };
   } catch (e) {}
-  return { classes: [], sessions: [] };
+  return { classes: [], sessions: [], tt: {}, cfg: {} };
 }
 function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); onDataChanged(); return true; }
@@ -529,8 +596,10 @@ function renderHome() {
   const classes = sortedClasses();
   const today = prettyDT(nowDT(), false);
   const ed = !!S.editHome;
+  const tt = classes.length && S.homeView === "tt";
   let body;
-  if (!classes.length) {
+  if (tt) body = ttBody(classes);
+  else if (!classes.length) {
     body = `<div class="empty">
       <h2>${termLabel(S.term)}에 아직 반이 없어요</h2>
       <p><b>학년, 반, 번호, 이름</b> 순서의 명렬표를 구글 드라이브에서 불러오거나 직접 입력하면 반이 만들어져요. 파일 안의 시트마다 반이 하나씩 만들어지고, 시트 이름이 반 이름이 돼요.</p>
@@ -540,7 +609,7 @@ function renderHome() {
       </div>
     </div>`;
   } else {
-    body = `<div class="list-head">${termChip()}
+    body = `<div class="list-head">${termChip()}${viewSeg()}
       <button class="btn small ${ed ? "primary" : ""}" data-act="edit-home">${ed ? "완료" : "반 편집"}</button></div>
       ${ed ? `<p class="help">⠿를 <b>끌어서</b> 반 순서를 바꾸고, 이름 바꾸기·반 지우기를 할 수 있어요. 다 했으면 <b>완료</b>를 눌러 주세요.</p>` : ""}
       <div class="class-list">${classes.map(c => {
@@ -566,18 +635,172 @@ function renderHome() {
     <div class="sync-line" id="sync-line"></div>`;
   }
   app.innerHTML = `
-    <header class="bar"><div class="wrap"><h1>출석부 냠냠</h1><span class="sub">${today}</span><button class="icon-btn lbl drive-btn" data-act="settings" aria-label="구글 드라이브 백업"><span class="ic">${ICON.drive}<i class="st-dot" id="st-dot"></i></span>구글 드라이브<span class="st-text" id="st-text"></span></button></div></header>
+    <header class="bar"><div class="wrap"><h1>출석부 냠냠</h1><span class="sub">${today}</span><button class="icon-btn gear-btn" data-act="settings" aria-label="설정"><span class="ic">${ICON.gear}<i class="st-dot" id="st-dot"></i></span></button></div></header>
     <main class="wrap">
       ${classes.length ? "" : termChip()}
       ${body}
     </main>
-    ${classes.length && !ed ? `<div class="dock"><div class="wrap">
+    ${classes.length && !ed && !(tt && S.ttEdit) ? `<div class="dock"><div class="wrap">
       <button class="btn" data-act="import">${ICON.upload}명단 올리기</button>
       <button class="btn primary" data-act="export">${ICON.share}출석부 내보내기</button>
     </div></div>` : ""}`;
   updateSyncLine();
   const list = app.querySelector(".class-list");
   if (list) ed ? bindClassDrag(list) : bindClassHold(list);
+  const tbl = app.querySelector(".tt");
+  if (tbl && !S.ttEdit) bindCellHold(tbl);
+}
+
+/* ---------- 시간표형 ---------- */
+const ICON_TT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9.5h18M9 4v17M15 4v17"/></svg>';
+const viewSeg = () => `<div class="view-seg" role="group" aria-label="보기 방식">
+  <button data-hv="tt" class="${S.homeView === "tt" ? "on" : ""}" aria-label="시간표형" aria-pressed="${S.homeView === "tt"}">${ICON_TT}</button>
+  <button data-hv="list" class="${S.homeView !== "tt" ? "on" : ""}" aria-label="목록형" aria-pressed="${S.homeView !== "tt"}">${ICON.list}</button></div>`;
+const ttOf = term => (db.tt[term] = db.tt[term] || {});
+const DAYS = ["월", "화", "수", "목", "금"];
+// 과목 글자색: 흰 바탕에서 잘 읽히는 색들 [밝은 화면, 어두운 화면]
+const PALETTE = [["#2C5A8C", "#8DB8E8"], ["#1F7A4D", "#7CCB9C"], ["#8A5A00", "#E3B762"], ["#6E3FA0", "#C3A0EA"], ["#B2473A", "#FF9C8C"],
+                 ["#127A80", "#78D0D4"], ["#A83A6E", "#F09AC2"], ["#5E6E1A", "#C2D27A"], ["#4A5568", "#B4BDCB"], ["#B35A12", "#F5A866"]];
+const subjOf = c => (c && (c.subj || "").trim()) || (c ? c.name : "");
+function colorIdx(label) {
+  const m = db.cfg.colors || {};
+  if (m[label] != null) return m[label];
+  // 정해 둔 색이 없으면: 이 학기 반 순서대로 과목마다 서로 다른 색 (이미 고른 색은 건너뜀)
+  const used = new Set(Object.values(m)), labs = [];
+  sortedClasses().forEach(c => { const l = subjOf(c); if (m[l] == null && !labs.includes(l)) labs.push(l); });
+  const free = PALETTE.map((_, i) => i).filter(i => !used.has(i));
+  const k = labs.indexOf(label);
+  if (k < 0) { let h = 0; for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % PALETTE.length; }
+  return free.length ? free[k % free.length] : k % PALETTE.length;
+}
+const isDark = () => matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light";
+const colorOf = label => PALETTE[colorIdx(label)][isDark() ? 1 : 0];
+// 오늘 저장한 임시 수업(시간표와 다른 반) — 그날만 점선 칸으로 보여 줌
+function todayTemps() {
+  const date = todayStr(), dow = new Date().getDay(), map = ttOf(S.term), out = {};
+  if (dow < 1 || dow > 5) return out;
+  db.sessions.forEach(x => {
+    const p = periodOf(x.dt); if (!p || x.dt.slice(0, 10) !== date) return;
+    const c = getClass(x.classId); if (!c || c.term !== S.term) return;
+    if (map[`${dow}-${p}`] !== x.classId) out[p] = x.classId;
+  });
+  return out;
+}
+function ttBody(classes) {
+  const ed = !!S.ttEdit, map = ttOf(S.term), times = periodTimes(), n = maxP();
+  const dow = new Date().getDay(), now = periodNow(), temps = ed ? {} : todayTemps();
+  const emptyTT = !Object.keys(map).some(k => getClass(map[k]));
+  let h = `<table class="tt ${n > 8 ? "rows-many" : ""}"><tr><th class="pc"></th>${DAYS.map((d, i) =>
+    `<th class="${i + 1 === dow ? "today" : ""}">${i + 1 === dow ? `<span>${d}</span>` : d}</th>`).join("")}</tr>`;
+  for (let p = 1; p <= n; p++) {
+    h += `<tr><td class="pc">${p}<small>${times[p - 1][0] || ""}</small></td>`;
+    for (let d = 1; d <= 5; d++) {
+      const key = `${d}-${p}`, tmp = d === dow ? temps[p] : null;
+      const c = getClass(tmp || map[key]);
+      const cls = ["cell"];
+      if (!c) cls.push("empty");
+      if (ed) cls.push("edc");
+      else { if (d === dow) cls.push("tcol"); if (d === dow && p === now) cls.push("now"); if (tmp) cls.push("temp"); }
+      const lab = c ? subjOf(c) : "";
+      h += `<td><button class="${cls.join(" ")}" data-tt="${key}" ${c ? `style="color:${colorOf(lab)}"` : ""} aria-label="${DAYS[d - 1]}요일 ${p}교시${c ? " " + esc(c.name) + (tmp ? " (임시 수업)" : "") : " 빈 시간"}">${esc(lab)}</button></td>`;
+    }
+    h += `</tr>`;
+  }
+  h += `</table>`;
+  const head = `<div class="list-head">${termChip()}${ed ? "" : viewSeg()}
+    <button class="btn small ${ed ? "primary" : ""}" data-act="tt-edit">${ed ? "편집 끝" : "시간표 편집"}</button></div>`;
+  if (ed) {
+    const prev = !emptyTT ? null : Object.keys(db.tt).filter(t => t !== S.term && Object.keys(db.tt[t]).length).sort(termCmp)[0];
+    return head + `<p class="help">아래에서 반을 고르고, 그 반이 드는 칸을 <b>차례로 눌러</b> 도장을 찍듯 채워요. 같은 칸을 다시 누르면 지워져요.</p>
+      ${h}
+      <div class="ed-tip">
+        <div class="stamps">${classes.map(c => `<button class="stamp ${S.stamp === c.id ? "on" : ""}" data-stamp="${c.id}"><b style="color:${colorOf(subjOf(c))}">${esc(subjOf(c))}</b><small>${esc(c.name)}</small></button>`).join("")}
+          <button class="stamp eraser ${S.stamp === "x" ? "on" : ""}" data-stamp="x">지우개</button></div>
+        <div class="set-row"><button class="btn small" data-act="subj">과목 이름·색 바꾸기</button>${prev ? `<button class="btn small" data-copytt="${prev}">${termLabel(prev)} 시간표 가져오기</button>` : ""}</div>
+      </div>`;
+  }
+  return head + (emptyTT ? `<div class="empty"><h2>시간표가 비어 있어요</h2><p><b>시간표 편집</b>을 눌러 반을 고르고 칸을 눌러 채워 주세요. 한 번 넣어 두면 칸을 눌러 바로 출석부를 열 수 있어요.</p><button class="btn primary" data-act="tt-edit">시간표 편집</button></div>` : h)
+    + (emptyTT ? "" : `<p class="help">칸을 누르면 그 요일·교시로 출석부가 열려요. 보강·교체처럼 시간표와 다른 수업은 칸을 <b>꾹 눌러</b> 임시 수업으로 기록해요.</p>`)
+    + `<div class="sync-line" id="sync-line"></div>`;
+}
+// 시간표 칸 꾹 누르기 → 임시 수업
+function bindCellHold(tbl) {
+  let h = null;
+  const cancel = () => { if (h) { clearTimeout(h.timer); h.cell.classList.remove("hold"); h = null; } };
+  tbl.addEventListener("pointerdown", e => {
+    const cell = e.target.closest("[data-tt]"); if (!cell) return;
+    S.held = false;
+    h = { cell, x: e.clientX, y: e.clientY };
+    cell.classList.add("hold");
+    h.timer = setTimeout(() => { cell.classList.remove("hold"); h = null; S.held = true; buzz(40); openTempSheet(cell.dataset.tt); }, 500);
+  });
+  tbl.addEventListener("pointermove", e => { if (h && Math.hypot(e.clientX - h.x, e.clientY - h.y) > 10) cancel(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => tbl.addEventListener(ev, cancel));
+  tbl.addEventListener("contextmenu", e => { if (e.target.closest(".cell")) e.preventDefault(); });
+}
+function tapCell(key) {
+  const [d, p] = key.split("-").map(Number);
+  if (S.ttEdit) {
+    const map = ttOf(S.term);
+    if (!S.stamp) return toast("아래에서 반을 먼저 골라 주세요");
+    if (S.stamp === "x" || map[key] === S.stamp) delete map[key]; else map[key] = S.stamp;
+    buzz(10); persist(); return renderHome();
+  }
+  const date = lastDateOf(d);
+  const tmp = d === new Date().getDay() ? todayTemps()[p] : null;
+  const id = tmp || ttOf(S.term)[key];
+  if (!getClass(id)) return;   // 빈 칸은 꾹 눌러 임시 수업으로
+  openClassAt(id, date, p);
+}
+function openTempSheet(key) {
+  const [d, p] = key.split("-").map(Number);
+  const date = lastDateOf(d), classes = sortedClasses();
+  const planned = ttOf(S.term)[key];
+  let pick = null;
+  sheet(`<h2>${DAYS[d - 1]}요일 ${p}교시 · 임시 수업</h2>
+    <p><span class="sub-date">${prettyDT(date, false)}</span> 수업이에요. 보강·교체로 들어간 반을 골라 주세요.</p>
+    <div class="opt-list">${classes.map(c => `<button class="opt" data-pk="${c.id}"><i></i>${esc(c.name)}${c.id === planned ? " <small style=\"color:var(--muted);font-weight:500\">(시간표)</small>" : ""}<em style="color:${colorOf(subjOf(c))}">${esc(subjOf(c))}</em></button>`).join("")}</div>
+    <p class="help">시간표는 바뀌지 않아요. 출석을 저장하면 그날 하루만 시간표에 점선 칸으로 보여요.</p>
+    <div class="acts"><button class="btn primary block" id="tp-go">확인</button><button class="btn block" id="tp-x">취소</button></div>`, (el, close) => {
+    el.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { pick = b.dataset.pk; el.querySelectorAll("[data-pk]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelector("#tp-x").onclick = close;
+    el.querySelector("#tp-go").onclick = () => { if (!pick) return toast("반을 골라 주세요"); close(); openClassAt(pick, date, p); };
+  });
+}
+// 과목 이름·색: 반마다 시간표에 보일 이름, 과목마다 글자색
+function openSubjSheet() {
+  const classes = sortedClasses();
+  if (!classes.length) return toast("먼저 반을 만들어 주세요");
+  sheet(`<h2>과목 이름·색</h2><p>시간표 칸에 보일 이름과 글자색이에요. 이름이 같은 반은 같은 색으로 보여요.</p>
+    <div class="opt-list" id="sj-list"></div>
+    <button class="btn primary block" id="sj-x">다 했어요</button>`, (el, close) => {
+    const draw = () => {
+      el.querySelector("#sj-list").innerHTML = classes.map(c => {
+        const lab = subjOf(c), ci = colorIdx(lab);
+        return `<div class="subj-row" data-c="${c.id}"><div class="top"><span>${esc(c.name)}</span><input type="text" maxlength="6" value="${esc(c.subj || "")}" placeholder="${esc(c.name)}" style="color:${colorOf(lab)}"></div>
+          <div class="swatches">${PALETTE.map((col, i) => `<button data-ci="${i}" class="${i === ci ? "on" : ""}" style="color:${col[isDark() ? 1 : 0]}" aria-label="색 ${i + 1}">가</button>`).join("")}</div></div>`;
+      }).join("");
+      el.querySelectorAll(".subj-row").forEach(row => {
+        const c = getClass(row.dataset.c), inp = row.querySelector("input");
+        inp.onchange = () => { c.subj = inp.value.trim(); persist(); draw(); };
+        row.querySelectorAll("[data-ci]").forEach(b => b.onclick = () => {
+          db.cfg.colors = db.cfg.colors || {}; db.cfg.colors[subjOf(c)] = +b.dataset.ci; persist(); draw();
+        });
+      });
+    };
+    draw();
+    el.querySelector("#sj-x").onclick = () => { close(); render(); };
+  });
+}
+function copyTT(from) {
+  const src = db.tt[from] || {}, map = ttOf(S.term), cls = sortedClasses();
+  let n = 0;
+  Object.keys(src).forEach(k => {
+    const old = getClass(src[k]); if (!old) return;
+    const nw = cls.find(c => c.name === old.name); if (nw) { map[k] = nw.id; n++; if (!nw.subj && old.subj) nw.subj = old.subj; }
+  });
+  persist(); renderHome();
+  toast(n ? `${termLabel(from)} 시간표에서 ${n}칸을 가져왔어요. 이름이 같은 반만 가져와요` : "이름이 같은 반이 없어서 가져오지 못했어요");
 }
 // 반 순서: 직접 정한 순서(order) → 없으면 이름순
 const sortedClasses = () => termClasses().sort((a, b) =>
@@ -648,7 +871,7 @@ function bindClassDrag(list) {
 }
 const termChip = () => `<button class="term-chip" data-act="term">${termLabel(S.term)}${ICON.down}</button>`;
 function setTerm(t) {
-  S.term = t; S.editHome = false; prefs.term = t; savePrefs(); render();
+  S.term = t; S.editHome = false; S.ttEdit = false; prefs.term = t; savePrefs(); render();
 }
 function openTermSheet() {
   const set = new Set(db.classes.map(c => c.term)); set.add(S.term); set.add(termOf(nowDT()));
@@ -708,29 +931,44 @@ function draftFrom(s, edit) {
 }
 const findSlot = (clsId, date, period) => period && db.sessions.find(s => s.classId === clsId && s.dt === slotKey(date, period));
 const slotPrefKey = (clsId, date) => `${clsId}:${new Date(date + "T00:00").getDay()}`;
-// 오늘 열면: 이 반이 같은 요일에 쓰던 교시를 먼저 고르고, 그 교시 기록이 오늘 있으면 이어서 씀
-// 교시별 시간 (우리 학교 시간표)
-const PERIOD_TIMES = [["09:00", "09:50"], ["10:00", "10:50"], ["11:00", "11:50"], ["12:00", "12:50"],
-                      ["13:50", "14:40"], ["14:50", "15:40"], ["16:00", "16:50"]];
-// 지금이 몇 교시인지: 시작 10분 전부터 그 교시, 끝난 뒤 쉬는 시간·점심시간은 방금 끝난 교시
-// (마지막 교시는 끝나고 30분까지), 주말이나 수업 시간 밖이면 null
+// 교시별 시간: 설정에서 고칠 수 있음 (기본값은 우리 학교 시간표, 8~10교시는 직접 넣기)
+const DEF_TIMES = [["09:00", "09:50"], ["10:00", "10:50"], ["11:00", "11:50"], ["12:00", "12:50"],
+                   ["13:50", "14:40"], ["14:50", "15:40"], ["16:00", "16:50"], ["", ""], ["", ""], ["", ""]];
+const periodTimes = () => DEF_TIMES.map((d, i) => (db.cfg.times && db.cfg.times[i]) || d);
+const maxP = () => db.cfg.maxP || 7;
+const toMin = t => t && /^\d\d:\d\d$/.test(t) ? +t.slice(0, 2) * 60 + +t.slice(3) : null;
+// 지금이 몇 교시인지: 수업 중이면 그 교시, 수업이 아닌 시간(쉬는 시간·점심·청소·등교 전)이면 다음 교시
+// 마지막 교시가 끝난 뒤나 주말이면 null
 function periodNow(d = new Date()) {
   if (d.getDay() === 0 || d.getDay() === 6) return null;
   const m = d.getHours() * 60 + d.getMinutes();
-  const min = t => +t.slice(0, 2) * 60 + +t.slice(3);
-  let cur = null;
-  PERIOD_TIMES.forEach(([st], i) => { if (m >= min(st) - 10) cur = i + 1; });
-  if (cur === PERIOD_TIMES.length && m > min(PERIOD_TIMES[cur - 1][1]) + 30) return null;
-  return cur;
+  const t = periodTimes();
+  for (let p = 1; p <= Math.max(maxP(), 7); p++) {
+    const end = toMin(t[p - 1][1]);
+    if (end != null && m < end) return p;
+  }
+  return null;
+}
+// 요일(1=월…5=금)의 가장 최근 날짜 (오늘 포함)
+function lastDateOf(dow) {
+  const d = new Date(); const back = (d.getDay() - dow + 7) % 7;
+  d.setDate(d.getDate() - back);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 function newDraft(clsId) {
   const date = todayStr();
-  // 지금 시각의 교시를 먼저 고르고, 수업 시간 밖이면 이 반을 이 요일에 기록했던 교시
+  // 이 반에 오늘 기록이 이미 있으면 그 기록을 열고(출석 정리), 없을 때만 지금 시각으로 교시를 고름
+  const todays = classSessions(clsId).filter(s => s.dt.slice(0, 10) === date);
+  if (todays.length) return draftFrom(todays[todays.length - 1]);
   const per = periodNow() || (prefs.slots || {})[slotPrefKey(clsId, date)] || null;
-  let ex = findSlot(clsId, date, per);
-  if (!ex && !per) ex = classSessions(clsId).filter(s => s.dt.slice(0, 10) === date).pop();
-  if (ex) return draftFrom(ex);
   return { id: null, date, period: per, dt: slotKey(date, per), absent: new Set(), memo: "", edit: false };
+}
+// 시간표 칸에서 열기: 그 칸의 요일·교시 그대로 (그날 기록이 있으면 그 기록)
+function openClassAt(id, date, period) {
+  const ex = findSlot(id, date, period);
+  S.draft = ex ? draftFrom(ex) : { id: null, date, period, dt: slotKey(date, period), absent: new Set(), memo: "", edit: false };
+  S.classId = id; S.dirty = false; S.filter = "all";
+  S.stack = []; S.view = "home"; nav("class");
 }
 function openClass(id, sessionId) {
   const s = sessionId && db.sessions.find(x => x.id === sessionId);
@@ -777,7 +1015,7 @@ function renderClass() {
         </label>
         <div class="per-row">
           <span class="label">교시</span>
-          <div class="periods" role="radiogroup" aria-label="교시">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => {
+          <div class="periods" role="radiogroup" aria-label="교시" style="grid-template-columns:repeat(${Math.max(9, maxP())},minmax(0,1fr))">${Array.from({ length: Math.max(9, maxP()) }, (_, i) => i + 1).map(n => {
             const has = findSlot(cls.id, d.date, n);
             return `<button class="per${d.period === n ? " on" : ""}${has ? " has" : ""}" data-per="${n}" role="radio" aria-checked="${d.period === n}" aria-label="${n}교시${has ? ", 기록 있음" : ""}">${n}</button>`;
           }).join("")}</div>
@@ -1911,8 +2149,9 @@ function updateBadge() {
   const dot = document.getElementById("st-dot"), txt = document.getElementById("st-text");
   if (!dot) return;
   const [k, label] = backupState();
-  dot.className = "st-dot " + k; txt.textContent = label; txt.className = "st-text " + k;
-  dot.parentElement.parentElement.setAttribute("aria-label", `구글 드라이브 백업: ${label}`);
+  dot.className = "st-dot " + k;
+  if (txt) { txt.textContent = label; txt.className = "st-text " + k; }
+  dot.parentElement.parentElement.setAttribute("aria-label", `설정 (구글 드라이브 백업: ${label})`);
 }
 function updateSyncLine() {
   updateBadge();
@@ -1976,7 +2215,7 @@ async function restoreDrive() {
     body: `${prettyDT(backup.savedAt)} 백업 · ${d.classes.length}개 반, 수업 기록 ${(d.sessions || []).length}회<br>지금 이 폰에 있는 기록은 백업 내용으로 바뀌어요.`,
     actions: [
       { label: "불러오기", cls: "primary", fn: () => {
-        db = { classes: d.classes, sessions: d.sessions || [] };
+        db = { classes: d.classes, sessions: d.sessions || [], tt: d.tt || {}, cfg: d.cfg || {} };
         db.classes.forEach(c => { if (!c.term) c.term = termOf(c.createdAt || nowDT()); });
         S.term = startTerm();
         restoring = true; persist(); restoring = false;
@@ -2104,36 +2343,60 @@ function openImportChoice() {
     on("#im-cancel", () => {});
   });
 }
-function openSettings() { openDriveSettings(); }
-function openDriveSettings() {
-  if (!driveConfigured()) {
-    return ask({ title: "구글 드라이브 연결 준비 중", body: "앱에 구글 연결 정보가 아직 들어가지 않았어요. 준비가 끝나면 이 화면에서 연결할 수 있어요.", actions: [{ label: "확인", cls: "primary" }] });
-  }
-  const c = dprefs.connected;
-  const state = !c ? "" : dprefs.pending ? "wait" : "ok";
-  const msg = !c ? "아직 연결하지 않았어요"
-    : syncing ? "백업하는 중이에요"
-    : dprefs.pending ? "백업을 기다리는 중이에요"
-    : dprefs.lastSync ? `마지막 백업 ${prettyDT(dprefs.lastSync)}` : "연결됨";
+function openSettings() {
+  const c = dprefs.connected, [k, label] = backupState();
+  const sv = db.cfg.startView || "list", n = maxP();
   const who = c && dprefs.email ? `<p class="help">연결된 계정: <b>${esc(dprefs.email)}</b></p>` : "";
-  sheet(`<h2>구글 드라이브 백업</h2>
-    <div class="drive-status ${state}"><span class="dot"></span><span>${msg}</span></div>${who}
-    <p>출석을 저장할 때마다 내 드라이브의 <b>'${FOLDER_NAME}'</b> 폴더에 백업 파일과 학기별 출석부 구글 시트('${sheetNameOf(S.term)}' 등)를 자동으로 저장해요. 이 앱이 만든 파일만 다루고, 드라이브의 다른 파일은 보지 않아요.</p>
-    <div class="acts">
-      ${c ? `
+  sheet(`<h2>설정</h2>
+    <div class="set-card"><span class="label">앱을 켜면 처음 보이는 화면</span>
+      <div class="seg sm"><button data-sv="list" class="${sv !== "tt" ? "on" : ""}">${ICON.list}목록형</button><button data-sv="tt" class="${sv === "tt" ? "on" : ""}">${ICON_TT}시간표형</button></div></div>
+    <div class="set-card"><span class="label">시간표에 보일 교시</span>
+      <div class="seg n4">${[7, 8, 9, 10].map(x => `<button data-mp="${x}" class="${x === n ? "on" : ""}">${x}교시까지</button>`).join("")}</div>
+      <button class="btn block" id="st-times">교시별 시간 고치기</button>
+      <button class="btn block" id="st-subj">과목 이름·색 바꾸기</button></div>
+    <div class="set-card"><span class="label">구글 드라이브 백업</span>
+      <div class="bk-state ${k}"><span class="dot"></span><span>${esc(c && k === "ok" && dprefs.lastSync ? (dprefs.lastSync.slice(0, 10) === todayStr() ? "오늘 " + label : label) : label)}</span></div>${who}
+      <p class="help">출석을 저장할 때마다 내 드라이브의 <b>'${FOLDER_NAME}'</b> 폴더에 백업 파일과 학기별 출석부 구글 시트를 자동으로 저장해요. 시간표와 설정도 함께 백업돼요.</p>
+      ${driveConfigured() ? (c ? `
         <button class="btn primary block" id="dv-sync">지금 백업하기</button>
         <button class="btn block" id="dv-restore">백업에서 불러오기</button>
         ${dprefs.folderId ? `<a class="btn block" href="https://drive.google.com/drive/folders/${esc(dprefs.folderId)}" target="_blank" rel="noopener">드라이브 폴더 열기</a>` : ""}
         <button class="btn danger block" id="dv-off">연결 끊기</button>`
-      : `<button class="btn primary block" id="dv-on">${ICON.drive}구글 계정 연결하기</button>`}
-      <button class="btn block" id="dv-close">닫기</button>
-    </div>`, (el, close) => {
+      : `<button class="btn primary block" id="dv-on">${ICON.drive}구글 계정 연결하기</button>`) : ""}
+    </div>
+    <button class="btn block" id="dv-close">닫기</button>`, (el, close) => {
     const on = (id, fn) => { const b = el.querySelector(id); if (b) b.onclick = fn; };
+    el.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { db.cfg.startView = b.dataset.sv; persist(); el.querySelectorAll("[data-sv]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelectorAll("[data-mp]").forEach(b => b.onclick = () => { db.cfg.maxP = +b.dataset.mp; persist(); el.querySelectorAll("[data-mp]").forEach(x => x.classList.toggle("on", x === b)); render(); });
+    on("#st-times", () => { close(); openTimesSheet(); });
+    on("#st-subj", () => { close(); openSubjSheet(); });
     on("#dv-on", () => { close(); connectDrive(); });
     on("#dv-sync", () => { close(); syncDrive(true).then(ok => toast(ok ? "드라이브에 백업했어요" : "백업하지 못했어요. 인터넷 연결을 확인해 주세요")); });
     on("#dv-restore", () => { close(); restoreDrive(); });
     on("#dv-off", () => { close(); ask({ title: "드라이브 연결을 끊을까요?", body: "자동 백업이 멈춰요. 드라이브에 저장된 파일은 지워지지 않아요.", actions: [{ label: "연결 끊기", cls: "solid-danger", fn: disconnectDrive }, { label: "취소" }] }); });
     on("#dv-close", close);
+  });
+}
+const openDriveSettings = openSettings;
+// 교시별 시작·끝 시각
+function openTimesSheet() {
+  const t = periodTimes(), n = maxP();
+  sheet(`<h2>교시별 시간</h2><p>지금 몇 교시인지 알아볼 때 써요. 수업 중이면 그 교시, 쉬는 시간·점심·청소 시간이면 다음 교시가 골라져요.</p>
+    <div class="opt-list">${t.map((x, i) => `<div class="time-row ${i + 1 > n ? "off" : ""}"><b>${i + 1}교시</b><input type="time" data-i="${i}" data-k="0" value="${x[0]}"><span>~</span><input type="time" data-i="${i}" data-k="1" value="${x[1]}"></div>`).join("")}</div>
+    <p class="help">흐린 줄은 지금 시간표에 보이지 않는 교시예요(설정에서 ${n}교시까지 보이게 해 두었어요).</p>
+    <div class="acts"><button class="btn primary block" id="tm-save">저장</button><button class="btn block" id="tm-reset">처음 시간으로 되돌리기</button><button class="btn block" id="tm-x">취소</button></div>`, (el, close) => {
+    el.querySelector("#tm-x").onclick = close;
+    el.querySelector("#tm-reset").onclick = () => { delete db.cfg.times; persist(); close(); render(); toast("교시 시간을 처음대로 되돌렸어요"); };
+    el.querySelector("#tm-save").onclick = () => {
+      const nt = t.map(x => x.slice());
+      el.querySelectorAll("input[type=time]").forEach(inp => { nt[+inp.dataset.i][+inp.dataset.k] = inp.value; });
+      for (let i = 0; i < nt.length; i++) {
+        const [a, b] = nt[i].map(toMin);
+        if ((a == null) !== (b == null)) return toast(`${i + 1}교시 시작·끝 시각을 모두 넣어 주세요`);
+        if (a != null && a >= b) return toast(`${i + 1}교시 끝 시각이 시작보다 늦어야 해요`);
+      }
+      db.cfg.times = nt; persist(); close(); render(); toast("교시 시간을 저장했어요");
+    };
   });
 }
 
@@ -2158,6 +2421,10 @@ app.addEventListener("click", e => {
   if (!t) return;
   if (t.dataset.sid) { if (S.held) { S.held = false; return; } return toggle(t.dataset.sid); }
   if (t.dataset.open) { if (S.held) { S.held = false; return; } return openClass(t.dataset.open); }
+  if (t.dataset.tt) { if (S.held) { S.held = false; return; } return tapCell(t.dataset.tt); }
+  if (t.dataset.hv) { S.homeView = t.dataset.hv; S.editHome = false; S.ttEdit = false; return renderHome(); }
+  if (t.dataset.stamp) { S.stamp = S.stamp === t.dataset.stamp ? null : t.dataset.stamp; return renderHome(); }
+  if (t.dataset.copytt) return copyTT(t.dataset.copytt);
   if (t.dataset.stu) return openStudent(t.dataset.stu);
   if (t.dataset.per) return changeSlot(S.draft.date, +t.dataset.per);
   if (t.dataset.view) return openSession(t.dataset.view);
@@ -2179,6 +2446,8 @@ app.addEventListener("click", e => {
     case "export": exportSheet(termClasses(), `${termLabel(S.term)} 출석부 내보내기`); break;
     case "term": openTermSheet(); break;
     case "edit-home": S.editHome = !S.editHome; render(); break;
+    case "tt-edit": S.ttEdit = !S.ttEdit; S.stamp = null; render(); break;
+    case "subj": openSubjSheet(); break;
     case "export-one": exportSheet([cls], `${cls.name} 내보내기`); break;
     case "save": saveSession(); break;
     case "session-back": goBack(); break;
@@ -2216,7 +2485,7 @@ app.addEventListener("click", e => {
 function goBack() {
   const scrims = document.querySelectorAll(".scrim");
   if (scrims.length) { scrims[scrims.length - 1].remove(); return; }   // 열린 창이 있으면 그것만 닫기
-  if (S.view === "home") { if (S.editHome) { S.editHome = false; render(); } return; }
+  if (S.view === "home") { if (S.editHome || S.ttEdit) { S.editHome = false; S.ttEdit = false; render(); } return; }
   if (S.view === "class") return leaveClass();
   popView();
 }
@@ -2251,6 +2520,7 @@ function startTerm() {
   return terms[0] || termOf(nowDT());
 }
 S.term = startTerm();
+S.homeView = db.cfg.startView === "tt" ? "tt" : "list";
 
 
 
