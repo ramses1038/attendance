@@ -382,7 +382,9 @@ main.wrap { padding-block: 16px 140px; display: flex; flex-direction: column; ga
 .tt td.pc { text-align: center; font-weight: 700; font-size: 15px; color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .tt td.pc small { display: block; font-size: 10px; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .tt td { padding: 0; }
-.cell { width: 100%; height: 58px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font: 17px/1.1 var(--display); padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.cell { width: 100%; height: 58px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; font: 17px/1.1 var(--display); padding: 0 2px; overflow: hidden; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.cell b, .cell small { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
+.cell small { font: 13px/1.1 var(--display); opacity: .72; }
 .cell.empty { background: transparent; border-style: dashed; }
 .cell.tcol { background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 .cell.empty.tcol { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
@@ -426,6 +428,8 @@ main.wrap { padding-block: 16px 140px; display: flex; flex-direction: column; ga
 .subj-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .subj-row .top { display: flex; align-items: center; gap: 8px; }
 .subj-row .top span { flex: none; font-weight: 600; font-size: 14px; color: var(--muted); max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sj-f { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sj-f small { font-size: 11px; color: var(--muted); font-weight: 600; }
 .subj-row input { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 0 10px; font: 18px var(--display); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatches button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; padding: 0; display: grid; place-items: center; font: 15px var(--display); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
@@ -662,6 +666,14 @@ const DAYS = ["월", "화", "수", "목", "금"];
 const PALETTE = [["#2C5A8C", "#8DB8E8"], ["#1F7A4D", "#7CCB9C"], ["#8A5A00", "#E3B762"], ["#6E3FA0", "#C3A0EA"], ["#B2473A", "#FF9C8C"],
                  ["#127A80", "#78D0D4"], ["#A83A6E", "#F09AC2"], ["#5E6E1A", "#C2D27A"], ["#4A5568", "#B4BDCB"], ["#B35A12", "#F5A866"]];
 const subjOf = c => (c && (c.subj || "").trim()) || (c ? c.name : "");
+// 시간표 2줄째 반 표시: 반 이름에서 자동으로 줄임 (2학년 1반 → 2-1, 2학년 8반 A → 2-8 A), 직접 고칠 수도 있음
+function autoShort(name) {
+  const m = String(name).match(/(\d)\s*학년\s*(\d+)\s*반\s*(.*)$/);
+  if (m) return `${m[1]}-${m[2]}${m[3].trim() ? " " + m[3].trim() : ""}`;
+  const k = String(name).match(/^\s*(\d)\s*-\s*(\d+)(.*)$/);
+  return k ? `${k[1]}-${k[2]}${k[3].trim() ? " " + k[3].trim() : ""}` : "";
+}
+const shortOf = c => !c ? "" : c.short != null ? c.short : autoShort(c.name);
 function colorIdx(label) {
   const m = db.cfg.colors || {};
   if (m[label] != null) return m[label];
@@ -702,7 +714,7 @@ function ttBody(classes) {
       if (ed) cls.push("edc");
       else { if (d === dow) cls.push("tcol"); if (d === dow && p === now) cls.push("now"); if (tmp) cls.push("temp"); }
       const lab = c ? subjOf(c) : "";
-      h += `<td><button class="${cls.join(" ")}" data-tt="${key}" ${c ? `style="color:${colorOf(lab)}"` : ""} aria-label="${DAYS[d - 1]}요일 ${p}교시${c ? " " + esc(c.name) + (tmp ? " (임시 수업)" : "") : " 빈 시간"}">${esc(lab)}</button></td>`;
+      h += `<td><button class="${cls.join(" ")}" data-tt="${key}" ${c ? `style="color:${colorOf(lab)}"` : ""} aria-label="${DAYS[d - 1]}요일 ${p}교시${c ? " " + esc(c.name) + (tmp ? " (임시 수업)" : "") : " 빈 시간"}">${c ? `<b>${esc(lab)}</b>${shortOf(c) ? `<small>${esc(shortOf(c))}</small>` : ""}` : ""}</button></td>`;
     }
     h += `</tr>`;
   }
@@ -714,7 +726,7 @@ function ttBody(classes) {
     return head + `<p class="help">아래에서 반을 고르고, 그 반이 드는 칸을 <b>차례로 눌러</b> 도장을 찍듯 채워요. 같은 칸을 다시 누르면 지워져요.</p>
       ${h}
       <div class="ed-tip">
-        <div class="stamps">${classes.map(c => `<button class="stamp ${S.stamp === c.id ? "on" : ""}" data-stamp="${c.id}"><b style="color:${colorOf(subjOf(c))}">${esc(subjOf(c))}</b><small>${esc(c.name)}</small></button>`).join("")}
+        <div class="stamps">${classes.map(c => `<button class="stamp ${S.stamp === c.id ? "on" : ""}" data-stamp="${c.id}"><b style="color:${colorOf(subjOf(c))}">${esc(subjOf(c))}${shortOf(c) ? ` <span style="font-size:14px;opacity:.72">${esc(shortOf(c))}</span>` : ""}</b><small>${esc(c.name)}</small></button>`).join("")}
           <button class="stamp eraser ${S.stamp === "x" ? "on" : ""}" data-stamp="x">지우개</button></div>
         <div class="set-row"><button class="btn small" data-act="subj">과목 이름·색 바꾸기</button>${prev ? `<button class="btn small" data-copytt="${prev}">${termLabel(prev)} 시간표 가져오기</button>` : ""}</div>
       </div>`;
@@ -771,18 +783,21 @@ function openTempSheet(key) {
 function openSubjSheet() {
   const classes = sortedClasses();
   if (!classes.length) return toast("먼저 반을 만들어 주세요");
-  sheet(`<h2>과목 이름·색</h2><p>시간표 칸에 보일 이름과 글자색이에요. 이름이 같은 반은 같은 색으로 보여요.</p>
+  sheet(`<h2>과목 이름·색</h2><p>시간표 칸 1줄에는 과목, 2줄에는 반 표시가 보여요. 반 표시는 반 이름에서 자동으로 줄였고, 고칠 수 있어요. 과목 이름이 같은 반은 같은 색이에요.</p>
     <div class="opt-list" id="sj-list"></div>
     <button class="btn primary block" id="sj-x">다 했어요</button>`, (el, close) => {
     const draw = () => {
       el.querySelector("#sj-list").innerHTML = classes.map(c => {
         const lab = subjOf(c), ci = colorIdx(lab);
-        return `<div class="subj-row" data-c="${c.id}"><div class="top"><span>${esc(c.name)}</span><input type="text" maxlength="6" value="${esc(c.subj || "")}" placeholder="${esc(c.name)}" style="color:${colorOf(lab)}"></div>
+        return `<div class="subj-row" data-c="${c.id}"><span class="label">${esc(c.name)}</span>
+          <div class="top"><label class="sj-f"><small>과목 (1줄)</small><input type="text" data-k="subj" maxlength="6" value="${esc(c.subj || "")}" placeholder="${esc(c.name)}" style="color:${colorOf(lab)}"></label>
+          <label class="sj-f"><small>반 표시 (2줄)</small><input type="text" data-k="short" maxlength="6" value="${esc(shortOf(c))}" placeholder="비우면 한 줄" style="color:${colorOf(lab)}"></label></div>
           <div class="swatches">${PALETTE.map((col, i) => `<button data-ci="${i}" class="${i === ci ? "on" : ""}" style="color:${col[isDark() ? 1 : 0]}" aria-label="색 ${i + 1}">가</button>`).join("")}</div></div>`;
       }).join("");
       el.querySelectorAll(".subj-row").forEach(row => {
-        const c = getClass(row.dataset.c), inp = row.querySelector("input");
-        inp.onchange = () => { c.subj = inp.value.trim(); persist(); draw(); };
+        const c = getClass(row.dataset.c);
+        row.querySelector('[data-k="subj"]').onchange = e => { c.subj = e.target.value.trim(); persist(); draw(); };
+        row.querySelector('[data-k="short"]').onchange = e => { const v = e.target.value.trim(); c.short = v === autoShort(c.name) ? null : v; persist(); draw(); };
         row.querySelectorAll("[data-ci]").forEach(b => b.onclick = () => {
           db.cfg.colors = db.cfg.colors || {}; db.cfg.colors[subjOf(c)] = +b.dataset.ci; persist(); draw();
         });

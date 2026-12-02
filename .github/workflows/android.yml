@@ -25,6 +25,9 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: 버전 번호 읽기 (package.json의 version)
+        run: echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
       - name: 웹앱 파일을 앱으로 복사
         run: |
           npm ci
@@ -47,7 +50,7 @@ jobs:
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: 1.0.${{ github.run_number }}
+          VERSION_NAME: ${{ env.APP_VERSION }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
@@ -55,12 +58,12 @@ jobs:
 
       - name: 릴리스에 올리기
         if: env.SIGNED == '1'
-        run: cp android/app/build/outputs/apk/release/app-release.apk "attendance-1.0.${{ github.run_number }}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "attendance-${{ env.APP_VERSION }}.apk"
 
       - if: env.SIGNED == '1'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: 출석부 1.0.${{ github.run_number }}
-          files: attendance-1.0.${{ github.run_number }}.apk
-          body: 수업 출석부 안드로이드 앱. Obtainium으로 설치·업데이트하세요.
+          tag_name: v${{ env.APP_VERSION }}
+          name: 출석부 냠냠 ${{ env.APP_VERSION }}
+          files: attendance-${{ env.APP_VERSION }}.apk
+          body: 출석부 냠냠 안드로이드 앱. Obtainium으로 설치·업데이트하세요.
